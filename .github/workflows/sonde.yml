@@ -1,0 +1,28 @@
+name: sonde-agenda
+# Sonde extérieure de rdv.corentin-lambert.com (agenda de réservation du Monopole Summit).
+# Une tâche boucle ~5 h 50 (contrôle chaque minute) ; le déclencheur horaire en met une en file d'attente,
+# qui démarre dès que la précédente finit : couverture continue malgré les retards de GitHub.
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_panne:
+        description: "1 = prouver que l'alerte part (sonde une adresse inexistante, messages TEST)"
+        default: "0"
+concurrency:
+  group: sonde-${{ github.event.inputs.test_panne == '1' && 'test' || 'vraie' }}
+  cancel-in-progress: false
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 sonde.py
+        env:
+          TG_JETON: ${{ secrets.TG_JETON }}
+          TG_SALON: ${{ secrets.TG_SALON }}
+          FREE_USER: ${{ secrets.FREE_USER }}
+          FREE_CLE: ${{ secrets.FREE_CLE }}
+          TEST_PANNE: ${{ github.event.inputs.test_panne || '0' }}
